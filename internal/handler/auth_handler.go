@@ -1,122 +1,69 @@
 package handler
 
 import (
-	"errors"
-	"math"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"libratrack/internal/apierror"
 	"libratrack/internal/auth"
+	"libratrack/internal/middleware"
 	"libratrack/internal/model"
-	"libratrack/internal/ratelimit"
-	"libratrack/internal/repository"
 )
 
 const tokenTTL = 24 * time.Hour
 
-// AuthHandler serves registration and login.
-type AuthHandler struct {
-	users         repository.UserRepository
-	limiter       *ratelimit.LoginLimiter
-	registrations *ratelimit.RegistrationLimiter
+// credentials is all that registration and sign-in read from the body, so a client cannot
+// choose its role.
+type credentials struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 
-// NewAuthHandler returns a handler backed by users. limiter throttles failed logins
-// and registrations limits new accounts per client; nil turns either limit off.
-func NewAuthHandler(users repository.UserRepository, limiter *ratelimit.LoginLimiter, registrations *ratelimit.RegistrationLimiter) *AuthHandler {
-	return &AuthHandler{users: users, limiter: limiter, registrations: registrations}
-}
-
-// tooManyRequests answers 429 with Retry-After in whole seconds.
-func tooManyRequests(c *gin.Context, wait time.Duration, what string) {
-	retryAfter := strconv.Itoa(int(math.Ceil(wait.Seconds())))
-	c.Header("Retry-After", retryAfter)
-	apierror.Write(c, http.StatusTooManyRequests, apierror.CodeTooManyRequests,
-		"too many "+what+", retry in "+retryAfter+" s")
-}
-
-type userResponse struct {
-	ID    int    `json:"id"`
-	Email string `json:"email"`
-	Role  string `json:"role"`
-}
-
-func newUserResponse(user model.User) userResponse {
-	return userResponse{ID: user.ID, Email: user.Email, Role: user.Role}
-}
-
-// Register handles POST /api/v1/auth/register. Only email and password are read from
-// the body (model.RegisterRequest); every new account is a reader (auth.Register).
-// Too many registrations from one client give 429 with Retry-After.
-func (h *AuthHandler) Register(c *gin.Context) {
-	var req model.RegisterRequest
-	if err := decodeJSON(c, &req); err != nil {
-		validationError(c, "invalid request body")
+// Register handles POST /api/v1/auth/register. Every new account is a reader.
+func (a *API) Register(c *gin.Context) {
+	var req credentials
+	if !decode(c, &req) {
 		return
 	}
-	ip := c.ClientIP()
-	if ok, wait := h.registrations.Allow(ip); !ok {
-		tooManyRequests(c, wait, "registrations from this address")
-		return
-	}
-	user, err := auth.Register(c.Request.Context(), h.users, req.Email, req.Password)
-	if auth.IsInputError(err) {
-		h.registrations.Canceled(ip)
-	} else {
-		h.registrations.Attempted(ip)
-	}
-	switch {
-	case errors.Is(err, auth.ErrInvalidEmail), errors.Is(err, auth.ErrInvalidPassword):
-		validationError(c, err.Error())
-	case errors.Is(err, auth.ErrEmailTaken):
-		apierror.Write(c, http.StatusUnprocessableEntity, apierror.CodeDuplicateEmail, err.Error())
-	case err != nil:
-		apierror.Internal(c, err)
-	default:
-		c.JSON(http.StatusCreated, newUserResponse(user))
-	}
+	user, err := a.Auth.Register(c.Request.Context(), c.ClientIP(), req.Email, req.Password)
+	answer(c, http.StatusCreated, user, err)
 }
 
-// Login handles POST /api/v1/auth/login. An unknown email and a wrong password give the
-// same 401 and take the same time, so the response does not reveal which accounts exist.
-// Too many failures from one client give 429 with Retry-After.
-func (h *AuthHandler) Login(c *gin.Context) {
-	unauthorized := func() {
-		apierror.Write(c, http.StatusUnauthorized, apierror.CodeUnauthorized, "invalid credentials")
+// Login handles POST /api/v1/auth/login. A body that is not JSON gets the same 401 as a
+// wrong password.
+func (a *API) Login(c *gin.Context) {
+	var req credentials
+	if readJSON(c, &req) != nil {
+		apierror.Fail(c, auth.ErrInvalidCredentials)
+		return
 	}
+	user, err := a.Auth.SignIn(c.Request.Context(), c.ClientIP(), req.Email, req.Password)
+	a.sendToken(c, user, err)
+}
 
-	var req model.LoginRequest
-	if err := decodeJSON(c, &req); err != nil || req.Password == "" {
-		unauthorized()
+// ChangePassword handles PUT /api/v1/me/password. It ends every sign-in of the account, so
+// the client gets a new token. A wrong current password is a 422 and not a 401: a 401 means
+// that the token does not work any more.
+func (a *API) ChangePassword(c *gin.Context) {
+	var req struct {
+		Current string `json:"current_password"`
+		New     string `json:"new_password"`
+	}
+	if !decode(c, &req) {
 		return
 	}
-	ip := c.ClientIP()
-	if ok, wait := h.limiter.Allow(ip, req.Email); !ok {
-		tooManyRequests(c, wait, "login attempts from this address")
-		return
-	}
+	user, err := a.Auth.ChangePassword(c.Request.Context(), c.ClientIP(), c.GetString(middleware.ContextEmail), req.Current, req.New)
+	a.sendToken(c, user, err)
+}
 
-	user, err := auth.Authenticate(c.Request.Context(), h.users, req.Email, req.Password)
-	if errors.Is(err, auth.ErrInvalidCredentials) {
-		h.limiter.Failed(ip, req.Email)
-		unauthorized()
-		return
-	}
+// sendToken writes the account and a new token for it, or the error.
+func (a *API) sendToken(c *gin.Context, user model.User, err error) {
 	if err != nil {
-		h.limiter.Canceled(ip, req.Email)
-		apierror.Internal(c, err)
+		apierror.Fail(c, err)
 		return
 	}
-	h.limiter.Succeeded(ip, req.Email)
-
-	token, err := auth.GenerateToken(user.ID, user.Role, tokenTTL)
-	if err != nil {
-		apierror.Internal(c, err)
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"token": token, "user": newUserResponse(user)})
+	token, err := a.Auth.Token(user, tokenTTL)
+	answer(c, http.StatusOK, gin.H{"token": token, "user": user}, err)
 }

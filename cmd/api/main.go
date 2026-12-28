@@ -42,11 +42,7 @@ func run() error {
 	}
 	gin.SetMode(cfg.GinMode)
 
-	if !cfg.RequireAuthForWrites {
-		log.Println("warning: REQUIRE_AUTH_FOR_WRITES=false: anyone can change the catalog without signing in")
-	}
-
-	if err := repository.RunMigrations(cfg.DatabaseURL, cfg.MigrationsPath); err != nil {
+	if err := repository.RunMigrations(cfg.DatabaseURL); err != nil {
 		return fmt.Errorf("run migrations: %w", err)
 	}
 	db, err := repository.NewDB(cfg.DatabaseURL, cfg.DBLogLevel)
@@ -63,19 +59,16 @@ func run() error {
 	defer stop()
 
 	if cfg.AdminEmail != "" {
-		err := app.EnsureAdmin(ctx, repository.NewUserRepository(db), cfg.AdminEmail, cfg.AdminPassword)
+		err := app.EnsureAdmin(ctx, repository.NewStore(db), cfg.AdminEmail, cfg.AdminPassword)
 		if err != nil {
 			return fmt.Errorf("ensure admin account: %w", err)
 		}
-		log.Printf("admin account %s is ready", cfg.AdminEmail)
+		log.Print("the account of ADMIN_EMAIL is an admin")
 	}
 
 	server := &http.Server{
-		Addr: ":" + cfg.Port,
-		Handler: app.NewRouterWithDB(db,
-			app.WithAuthForWrites(cfg.RequireAuthForWrites),
-			app.WithTrustedProxies(cfg.TrustedProxies),
-		),
+		Addr:              ":" + cfg.Port,
+		Handler:           app.NewRouterWithDB(db, cfg),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -90,10 +83,7 @@ func run() error {
 
 	select {
 	case err := <-serverErr:
-		if !errors.Is(err, http.ErrServerClosed) {
-			return fmt.Errorf("server: %w", err)
-		}
-		return nil
+		return fmt.Errorf("server: %w", err)
 	case <-ctx.Done():
 		log.Println("shutting down")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

@@ -4,92 +4,71 @@ import (
 	"context"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"libratrack/internal/model"
 )
 
-// UserRepository stores accounts. Emails are stored in lower case.
-type UserRepository interface {
-	// Create inserts user and fills its id; a taken email gives ErrConflict.
-	Create(ctx context.Context, user *model.User) error
-	GetByEmail(ctx context.Context, email string) (model.User, error)
-	GetByID(ctx context.Context, id int) (model.User, error)
-	List(ctx context.Context) ([]model.User, error)
-	// UpdateRole changes the role of a user and returns the updated user. Taking the
-	// role from the last admin gives ErrConflict.
-	UpdateRole(ctx context.Context, id int, role string) (model.User, error)
+// CreateUser stores an account. The email must be in lower case; a used one gives
+// ErrEmailTaken.
+func (s *Store) CreateUser(ctx context.Context, user model.User) (model.User, error) {
+	err := s.db.WithContext(ctx).Create(&user).Error
+	return user, translate(err)
 }
 
-type gormUserRepository struct {
-	db *gorm.DB
+// User returns one account.
+func (s *Store) User(ctx context.Context, id int) (model.User, error) {
+	return one[model.User](s.db.WithContext(ctx).Where("id = ?", id), notFound("user"))
 }
 
-// NewUserRepository returns the PostgreSQL implementation of UserRepository.
-func NewUserRepository(db *gorm.DB) UserRepository {
-	return &gormUserRepository{db: db}
+// UserByEmail returns the account with this email in lower case.
+func (s *Store) UserByEmail(ctx context.Context, email string) (model.User, error) {
+	return one[model.User](s.db.WithContext(ctx).Where("email = ?", email), notFound("user"))
 }
 
-func (r *gormUserRepository) Create(ctx context.Context, user *model.User) error {
-	return translate(r.db.WithContext(ctx).Create(user).Error)
+// Users returns every account, ordered by id.
+func (s *Store) Users(ctx context.Context) ([]model.User, error) {
+	return all[model.User](s.db.WithContext(ctx).Order("id"))
 }
 
-func (r *gormUserRepository) GetByEmail(ctx context.Context, email string) (model.User, error) {
-	var user model.User
-	if err := r.db.WithContext(ctx).Where("email = ?", email).First(&user).Error; err != nil {
-		return model.User{}, translate(err)
-	}
-	return user, nil
+// SetPassword stores the hash of a new password and ends every sign-in of the account. user is
+// the account as the caller has read it. If its session version has changed since then, the
+// call stores nothing (ErrConflict): it must not undo a reset that came in between.
+func (s *Store) SetPassword(ctx context.Context, user model.User, hash string) (model.User, error) {
+	return one[model.User](s.db.WithContext(ctx).Raw(`UPDATE users
+		SET password_hash = ?, session_version = session_version + 1
+		WHERE id = ? AND session_version = ? RETURNING *`, hash, user.ID, user.SessionVersion),
+		clientError{ErrConflict, "the account has changed at the same moment. Try again"})
 }
 
-func (r *gormUserRepository) GetByID(ctx context.Context, id int) (model.User, error) {
-	var user model.User
-	if err := r.db.WithContext(ctx).First(&user, id).Error; err != nil {
-		return model.User{}, translate(err)
-	}
-	return user, nil
+// EndSessions ends every sign-in of an account that still has this session version.
+func (s *Store) EndSessions(ctx context.Context, id, version int) error {
+	return s.db.WithContext(ctx).Exec(`UPDATE users SET session_version = session_version + 1
+		WHERE id = ? AND session_version = ?`, id, version).Error
 }
 
-func (r *gormUserRepository) List(ctx context.Context) ([]model.User, error) {
-	out := make([]model.User, 0)
-	if err := r.db.WithContext(ctx).Order("id").Find(&out).Error; err != nil {
-		return nil, translate(err)
-	}
-	return out, nil
-}
-
-func (r *gormUserRepository) UpdateRole(ctx context.Context, id int, role string) (model.User, error) {
-	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if role != model.RoleAdmin {
-			if err := keepAnotherAdmin(tx, id); err != nil {
-				return err
-			}
+// UpdateRole changes the role of an account. The last admin keeps the role (ErrConflict):
+// without an admin nobody could manage the roles.
+func (s *Store) UpdateRole(ctx context.Context, id int, role string) (model.User, error) {
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Lock this account and every admin. Of two admins who demote each other at the same
+		// moment, the second one waits here and then finds no other admin. Every change locks
+		// in the order of the ids, so two changes never wait for each other.
+		var locked []model.User
+		err := tx.Clauses(forUpdate).Where("id = ? OR role = ?", id, model.RoleAdmin).Order("id").Find(&locked).Error
+		if err != nil {
+			return err
 		}
-		result := tx.Model(&model.User{}).Where("id = ?", id).Update("role", role)
-		if result.Error == nil && result.RowsAffected == 0 {
-			return ErrNotFound
+		if err := tx.Model(&model.User{}).Where("id = ?", id).Update("role", role).Error; err != nil {
+			return err
 		}
-		return result.Error
+		lastAdmin := len(locked) == 1 && locked[0].ID == id && locked[0].Role == model.RoleAdmin
+		if lastAdmin && role != model.RoleAdmin {
+			return clientError{ErrConflict, "this is the last administrator, make another account admin first"}
+		}
+		return nil
 	})
 	if err != nil {
 		return model.User{}, translate(err)
 	}
-	return r.GetByID(ctx, id)
-}
-
-// keepAnotherAdmin returns ErrConflict when user id is the only admin. It locks the
-// admin rows until the transaction ends. So of two admins who demote each other at the
-// same moment, the second one waits and then sees the change of the first. The order
-// by id prevents a deadlock.
-func keepAnotherAdmin(tx *gorm.DB, id int) error {
-	var admins []int
-	err := tx.Model(&model.User{}).Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate}).
-		Where("role = ?", model.RoleAdmin).Order("id").Pluck("id", &admins).Error
-	if err != nil {
-		return err
-	}
-	if len(admins) == 1 && admins[0] == id {
-		return ErrConflict
-	}
-	return nil
+	return s.User(ctx, id)
 }
