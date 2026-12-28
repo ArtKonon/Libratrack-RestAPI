@@ -57,7 +57,9 @@ templ searchForm(list List, placeholder string) {
 templ results(list List, noun string, empty bool) {
 	<div id="results">
 		if !empty {
-			{ children... }
+			<div class="table-frame">
+				{ children... }
+			</div>
 		} else if list.Query != "" {
 			<div class="empty-state"><p>No { noun } match your search.</p></div>
 		} else {

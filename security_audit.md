@@ -41,16 +41,14 @@ Severity: Low.
 
 - **Problem.** No tool reports a new vulnerability in a dependency: CI does not run
   `govulncheck`, and the Dependabot alerts on GitHub are off.
-- **State on 2026-12-26.** `govulncheck` names two libraries that the code can reach. The
-  SQL injection in `pgx` 5.5.5 (GO-2026-5004) needs the simple query protocol and a
-  dollar-quoted text in a query; the server has neither. The memory problem in `quic-go`
-  0.59.0 (GO-2026-5676) needs HTTP/3, which the server does not offer. The image is built
-  with Go 1.26.12, and the scan finds nothing in its standard library. Older patch releases
-  of Go have known problems: with Go 1.27.1 the scan names 14 more, all fixed in 1.27.5.
-- **Risk.** A vulnerable version can stay in the server, and nobody knows it. A new setting
-  or a new query can open one of the two problems.
-- **What to do.** Update `pgx` to 5.9.2 and `quic-go` to 0.59.1, turn the alerts on and add
-  `govulncheck` to CI. Build with the newest patch release of Go.
+- **State on 2026-12-26.** `govulncheck` finds nothing in the server of the image. Before
+  that, `pgx`, `quic-go` and `golang.org/x/net` were updated to versions without known
+  problems. The Go version counts too: the image is built with Go 1.26.12, but with Go
+  1.27.1 the scan names 14 problems of the standard library, all fixed in 1.27.5.
+- **Risk.** Somebody can find a new problem in a library later. Then a vulnerable version
+  stays in the server, and nobody knows it.
+- **What to do.** Turn the alerts on and add `govulncheck` to CI. Build with the newest patch
+  release of Go.
 
 ## Accepted
 

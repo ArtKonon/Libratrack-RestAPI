@@ -9,8 +9,11 @@ package templates
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// StartPage presents the project. clock is the time of the server; htmx replaces it with the
-// answer of /clock every 2 seconds.
+const repository = "https://github.com/ArtKonon/Libratrack-RestAPI"
+
+// StartPage presents the project to somebody who sees it for the first time, for example at
+// a job interview. clock is the time of the server; htmx replaces it with the answer of
+// /clock every 2 seconds.
 func StartPage(clock string, viewer Viewer) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -40,26 +43,176 @@ func StartPage(clock string, viewer Viewer) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section class=\"hero-panel\"><div class=\"hero-copy\"><div class=\"eyebrow\">Project overview</div><h1>Library catalog</h1><p>A lightweight reading room for discovering books, keeping track of authors, and moving through a catalog without friction. It is a small web app for librarians, readers, and curious visitors who want a clean place to explore what the library has to offer.</p><div class=\"hero-actions\"><a class=\"button primary\" href=\"/books\">Open catalog</a> <a class=\"button secondary\" href=\"/authors\">Browse authors</a></div><div class=\"tag-list\"><span>Go</span> <span>HTMX</span> <span>Web UI</span> <span>Catalog</span></div></div><div class=\"hero-metrics\"><div class=\"metric-card\"><span class=\"metric-label\">Catalog</span> <strong>Books + Authors</strong></div><div class=\"metric-card\"><span class=\"metric-label\">Flow</span> <strong>HTMX + Go</strong></div><div class=\"metric-card\"><span class=\"metric-label\">Live</span><div class=\"mini-clock\" hx-get=\"/clock\" hx-trigger=\"every 2s\" data-quiet>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<header class=\"hero\"><div><div class=\"eyebrow\">Portfolio project</div><h1>LibraTrack</h1><p>A library catalog with lending, written in Go. One program serves the web pages and a JSON API. PostgreSQL keeps the data and enforces the key rules.</p><div class=\"hero-actions\"><a class=\"button primary\" href=\"/books\">Open the catalog</a> <a class=\"button secondary\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var3 string
-			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(clock)
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(repository).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `start.templ`, Line: 38, Col: 85}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `start.templ`, Line: 20, Col: 50}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div></div></div></section><div class=\"grid two-cols\"><section class=\"info-card\"><h2>What the project is</h2><p class=\"muted-text\">This project is a compact library management interface: a place to list books, track authors, search the catalog quickly, and keep the experience fast and readable. It is designed to show how a simple web application can combine a clean Go backend, structured templates, and dynamic interaction without making the UI feel heavy.</p><ul class=\"feature-list\"><li>Browse a living catalog of books and author records.</li><li>Search by title, author, or category without losing context.</li><li>Create, edit, and remove catalog entries through a focused interface.</li><li>Create a reader account in one step; librarians sign in to change the catalog.</li></ul></section><section class=\"info-card\"><h2>How it works</h2><div class=\"process-list\"><div class=\"process-item\"><span class=\"step-index\">1</span><div><strong>Discover</strong><p>Entries are grouped into a book catalog and author index so visitors can move naturally.</p></div></div><div class=\"process-item\"><span class=\"step-index\">2</span><div><strong>Filter</strong><p>Search narrows the list in place, helping users quickly find what matters.</p></div></div><div class=\"process-item\"><span class=\"step-index\">3</span><div><strong>Refresh</strong><p>HTMX keeps the time indicator ticking and sections feeling alive without the usual page churn.</p></div></div></div></section></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\">Source code on GitHub</a></div></div><div class=\"clock\"><h2>Server time</h2><div class=\"clock-time\" hx-get=\"/clock\" hx-trigger=\"every 2s\" data-quiet>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var4 string
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(clock)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `start.templ`, Line: 25, Col: 84}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</div><p>The time above is live: htmx asks the server every 2 seconds and replaces nothing else.</p></div></header><section class=\"part\"><h2>What it does</h2><p>Each role can also do what the roles before it can. The label <span class=\"api\">API</span> marks what has no web page yet.</p><div class=\"columns four\"><div><h3>Visitor</h3><ul><li>Finds books and authors with live search</li><li>Creates a reader account</li></ul></div><div><h3>Reader</h3><ul><li>Changes the password, which ends all other sessions</li><li>Sees their own loans&nbsp;<span class=\"api\">API</span></li></ul></div><div><h3>Librarian</h3><ul><li>Adds, edits and deletes books</li><li>Lends a copy and takes it back&nbsp;<span class=\"api\">API</span></li><li>Finds out who has a copy&nbsp;<span class=\"api\">API</span></li></ul></div><div><h3>Admin</h3><ul><li>Assigns roles&nbsp;<span class=\"api\">API</span></li><li>Resets a forgotten password&nbsp;<span class=\"api\">API</span></li></ul></div></div></section><section class=\"part path\"><h2>The path of one request</h2><p>A librarian lends a copy: <code>POST /api/v1/loans</code>. Each layer has one job, and each one can refuse.</p><ol><li><h3>Middleware</h3><p>Sets the security headers, writes the log and reads the account of the token from the database.</p><ul><li><code>401</code> no valid token</li><li><code>403</code> wrong role</li></ul></li><li><h3>Handler</h3><p>Reads the JSON into a request type, never into a database model, and checks the fields.</p><ul><li><code>422</code> invalid data</li></ul></li><li><h3>Store</h3><p>Holds all queries. It reads the copy and refuses one with the wrong status.</p><ul><li><code>409</code> lost or damaged</li></ul></li><li><h3>PostgreSQL</h3><p>Has the last word: a partial unique index allows only one active loan per copy.</p><ul><li><code>409</code> already on loan</li></ul></li><li><h3>Answer</h3><p>The loan as JSON. Every refusal has the same format: a code and a message.</p><ul><li class=\"success\"><code>201</code> created</li></ul></li></ol><p>The web pages go through the same layers, with the token in a cookie and HTML instead of JSON.</p></section><section class=\"part\"><h2>Technologies, and why</h2><dl class=\"columns\"><div><dt>Go, Gin</dt><dd>One binary with the pages, the styles and the migrations inside. Gin gives groups of routes that share their access rules.</dd></div><div><dt>PostgreSQL, GORM</dt><dd>Constraints and locks enforce the rules that must hold for parallel requests. GORM writes the routine queries; the schema comes only from SQL migrations.</dd></div><div><dt>templ, htmx</dt><dd>templ turns the templates into Go, so the compiler checks them. htmx gives live search without a frontend framework.</dd></div><div><dt>JWT, bcrypt</dt><dd>The API and the browser session use the same kind of signed token. bcrypt makes passwords slow to guess from a stolen database.</dd></div><div><dt>Docker</dt><dd>The image has one program and no shell, and it does not run as root. Compose starts it together with the database.</dd></div><div><dt>GitHub Actions</dt><dd>Every push runs static checks, then the tests on a real PostgreSQL. The amd64 image is started and checked before anything is published.</dd></div></dl></section><section class=\"part\"><h2>Decisions</h2><p>Six problems and what I did about them. The <a href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var5 string
+			templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(repository + "#design-decisions").ResolveURL(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `start.templ`, Line: 145, Col: 90}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\">README</a> explains more of them, with the trade-offs.</p><div class=\"cards\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = decision("The database enforces the loan rules",
+				"Two librarians can lend the same copy at the same moment. A check in Go alone can let both pass.",
+				"A partial unique index allows one active loan per copy. A trigger stops the deletion of a book that a reader still has.",
+				"A test makes two loans of one copy overlap: one is stored, the other is refused.").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = decision("A sign-in limit for parallel guesses",
+				"Many guesses can arrive together. A server that counts them after the check lets all of them pass.",
+				"Each attempt counts before the password is checked. A correct sign-in is taken off the count.",
+				"A test sends 20 guesses at once: the server checks 5.").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = decision("A JWT that can be revoked",
+				"A signed token works until it expires, even after a sign-out or a password change.",
+				"The token holds a session version. Each request that needs an account compares it with the database and reads the role there.",
+				"A sign-out, a new password or a new role takes effect with the next request. No table of sessions is needed.").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = decision("Safe forms without CSRF tokens",
+				"Another site can send a form on behalf of a signed-in user, and injected HTML can run a script.",
+				"Go's http.CrossOriginProtection refuses a change that another site sends. The content security policy of the pages allows no inline script and nothing from other sites.",
+				"The forms need no hidden token. A test opens every page and fails on an inline script or style.").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = decision("Tests on a real PostgreSQL",
+				"A test with a fake store checks the fake and not the SQL.",
+				"The tests of the API and the pages send HTTP requests to the whole server. Each test removes its own data.",
+				"One list in the tests says who may use each route. A new route that is not in it fails the test.").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = decision("Less code on purpose",
+				"The project started as a course assignment. It had a second store in memory, ten storage interfaces, and rules written twice: for the API and for the pages.",
+				"Now the server has one store, one sign-in service and one template for each page.",
+				"The server code is 30% shorter, and the tests cover 94% of it instead of 90%.").Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></section><section class=\"part\"><h2>Known limits</h2><dl class=\"columns four\"><div><dt>A lost copy</dt><dd>A loan can only be closed as returned, and the status of a copy cannot change. So a copy that a reader loses counts as available again.</dd><dd class=\"next\">Next: mark a copy as lost.</dd></div><div><dt>Emails are not confirmed</dt><dd>The server sends no email, so anybody can create an account with the address of somebody else.</dd><dd class=\"next\">Next: a confirmation link by email.</dd></div><div><dt>Lending has no web pages</dt><dd>Copies, loans, roles and password resets work only through the API.</dd><dd class=\"next\">Next: pages for loans and accounts, on the same store.</dd></div><div><dt>Sign-in counters are in memory</dt><dd>A restart clears the count of failed sign-ins, and two servers would count separately.</dd><dd class=\"next\">Next: a shared store for the counters.</dd></div></dl></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Page("Project", "/", viewer).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Page("LibraTrack", "/", viewer).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+// decision is a card about one problem of the project.
+func decision(title, problem, solution, result string) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<article><h3>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var7 string
+		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(title)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `start.templ`, Line: 206, Col: 13}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</h3><p>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var8 string
+		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(problem)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `start.templ`, Line: 207, Col: 14}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</p><p>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var9 string
+		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(solution)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `start.templ`, Line: 208, Col: 15}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "</p><p class=\"result\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var10 string
+		templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(result)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `start.templ`, Line: 209, Col: 28}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</p></article>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

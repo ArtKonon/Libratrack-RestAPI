@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"html"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"libratrack/internal/auth"
 	"libratrack/internal/middleware"
 )
 
@@ -34,6 +36,7 @@ func TestRouterBasics(t *testing.T) {
 		{name: "bundled htmx", method: http.MethodGet, path: "/static/js/htmx.min.js", status: http.StatusOK, contentType: "javascript"},
 		{name: "form helpers", method: http.MethodGet, path: "/static/js/forms.js", status: http.StatusOK, contentType: "javascript"},
 		{name: "stylesheet", method: http.MethodGet, path: "/static/css/styles.css", status: http.StatusOK, contentType: "text/css"},
+		{name: "icon", method: http.MethodGet, path: "/static/icon.svg", status: http.StatusOK, contentType: "image/svg+xml"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,6 +52,22 @@ func TestRouterBasics(t *testing.T) {
 				t.Fatalf("body does not contain %q: %.300s", tt.contains, res.Body.String())
 			}
 		})
+	}
+}
+
+// The start page presents the project. A number on it must not differ from the code.
+func TestStartPagePresentsTheProject(t *testing.T) {
+	page := newProductWithoutDB(t).open("", "/").Body.String()
+	for _, want := range []string{
+		"<title>LibraTrack</title>",
+		`<link rel="icon" href="/static/icon.svg"`,
+		`href="/books"`,
+		`href="https://github.com/ArtKonon/Libratrack-RestAPI"`,
+		fmt.Sprintf("the server checks %d", auth.SignInFailuresPerAccount),
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the start page has no %q", want)
+		}
 	}
 }
 
@@ -220,6 +239,9 @@ func TestPagesHaveNoInlineScriptsOrStyles(t *testing.T) {
 				if !strings.Contains(tag, " src=") {
 					t.Fatalf("inline script: %s", tag)
 				}
+			}
+			if strings.Contains(body, "<style") {
+				t.Fatal("inline <style> element")
 			}
 			if match := inlineAttr.FindString(body); match != "" {
 				t.Fatalf("inline handler or style attribute %q in %.300s", match, body[max(0, strings.Index(body, match)-150):])

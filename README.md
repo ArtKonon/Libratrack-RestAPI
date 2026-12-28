@@ -18,8 +18,9 @@ how the two fit together.
   can reset a forgotten one.
 - **Loans (API):** librarians lend a copy to a reader by email, see who has it and take
   it back; readers see their own loans. A book with a copy on loan cannot be deleted.
-- **Web UI:** book and author lists with live search, 50 rows per page; create, edit
-  and delete books, edit authors, sign in, create an account, change the password.
+- **Web UI:** a start page that presents the project; book and author lists with live
+  search, 50 rows per page; create, edit and delete books, edit authors, sign in, create
+  an account, change the password.
 - **API reference:** OpenAPI 3 specification with Swagger UI at `/swagger/index.html`.
 - **Security:** only librarians and admins change the catalog, and the server does not
   start without a strong `JWT_SECRET`.
